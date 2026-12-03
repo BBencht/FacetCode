@@ -13,6 +13,7 @@
 <a href="https://github.com/BBencht/FacetCode/actions"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/BBencht/FacetCode/build.yml?branch=main&style=for-the-badge&label=build&labelColor=161C27"></a>
 <a href="LICENSE"><img alt="MIT licenc" src="https://img.shields.io/badge/licenc-MIT-6FD3C1?style=for-the-badge&labelColor=161C27"></a>
 
+<h3>Facet - AI</h3>
 <h3>A fejlesztői környezet, ami átalakul ahhoz, amin épp dolgozol.</h3>
 
 Nyiss meg egy `.java` fájlt, és Java-eszközöket kapsz. Egy `.py`-nál lépésenkénti futtatást,<br>
