@@ -70,7 +70,8 @@
     { id: 'settings', group: 'Általános', label: 'Beállítások', def: ['Mod+,'], run: () => F.settingsPage.open() },
     { id: 'run', group: 'Általános', label: 'Futtatás / előnézet', def: ['Mod+Enter'], run: () => F.run() },
     { id: 'flow', group: 'Általános', label: 'Flow mód', def: ['Shift+Mod+M'], run: () => F.toggleFlow() },
-    { id: 'devtools', group: 'Általános', label: 'Fejlesztői eszközök (DevTools)', def: ['F12'], run: () => F.devtools.toggle(), app: true },
+    { id: 'devtools', group: 'Általános', label: 'Fejlesztői eszközök (DevTools)', def: ['F12'], run: () => F.devtools.toggle() },
+    { id: 'devtoolsNative', group: 'Általános', label: 'A rendszer saját vizsgálója (natív)', def: [], run: () => F.devtools.native(), app: true },
     { id: 'previewWindow', group: 'Általános', label: 'Előnézet külön ablakban', def: [], run: () => F.web && F.web.openWindow && F.web.openWindow(), app: true },
     { id: 'openChrome', group: 'Általános', label: 'Előnézet megnyitása böngészőben', def: [], run: () => F.web && F.web.openInBrowser && F.web.openInBrowser() },
     // Fájlok
@@ -223,20 +224,11 @@
   // A webnézet saját fejlesztői eszközei (Windowson a Chromium DevToolsa, macOS-en a Safari Webfelügyelője).
   F.devtools = {
     available: !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke),
-    async toggle() {
-      if (!F.devtools.available) {
-        F.bottom.show('console');
-        setTimeout(() => { const i = document.getElementById('consoleIn'); if (i) i.focus(); }, 30);
-        F.toast('A beépített konzol megnyílt lent. A böngésző teljes DevToolsa: <b>' + (isMac ? '⌥⌘I' : 'F12') + '</b>.');
-        return;
-      }
-      try {
-        await window.__TAURI_INTERNALS__.invoke('plugin:webview|internal_toggle_devtools');
-        if (!F.store.get('devtoolsHint', false)) {
-          F.store.set('devtoolsHint', true);
-          F.toast(isMac ? 'Az előnézet tartalmához a Konzol tetején válaszd ki a keretet (iframe), vagy az Elemek fülön nyisd le az előnézet iframe-jét. Tipp: a ↗ gombbal külön ablakban is megnyithatod, ott csak az oldal látszik.' : 'Az előnézet tartalmához a Konzol tetején válaszd ki a keretet (iframe). Tipp: a ↗ gombbal külön ablakban vagy Chrome-ban is megnyithatod, ott csak az oldal látszik.');
-        }
-      } catch (e) { F.toast('A fejlesztői eszközök nem nyithatók meg: ' + esc(String(e && e.message || e)), 'err'); }
+    toggle() { if (F.dt) F.dt.toggle(); },
+    async native() {
+      if (!F.devtools.available) { F.toast('A rendszer saját vizsgálója az asztali alkalmazásban érhető el. Böngészőben: <b>' + (isMac ? '⌥⌘I' : 'F12') + '</b>.'); return; }
+      try { await window.__TAURI_INTERNALS__.invoke('plugin:webview|internal_toggle_devtools'); }
+      catch (e) { F.toast('A vizsgáló nem nyitható meg: ' + esc(String(e && e.message || e)), 'err'); }
     }
   };
 

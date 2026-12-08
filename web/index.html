@@ -37,7 +37,7 @@
         <button class="icon-btn layout-btn on" id="toggleSide" title="Oldalsáv ki/be (⌘B)" aria-label="Oldalsáv ki/be" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect class="fillbar" x="2.2" y="3.2" width="4" height="9.6" rx="1"></rect><path d="M6.5 2.5 V13.5" stroke="currentColor" stroke-width="1.3"></path></svg></button>
         <button class="icon-btn layout-btn on" id="toggleStage" title="Facet-panel ki/be (⌥⌘B)" aria-label="Facet-panel ki/be" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><rect class="fillbar" x="9.8" y="3.2" width="4" height="9.6" rx="1"></rect><path d="M9.5 2.5 V13.5" stroke="currentColor" stroke-width="1.3"></path></svg></button>
       </span>
-      <button class="dev-btn" id="devBtn" title="Fejlesztői eszközök (F12): Elemek, Konzol, Hálózat, Források, Tárhely…">
+      <button class="dev-btn" id="devBtn" title="DevTools (F12): Elemek, Stílusok, Konzol, Hálózat, Tárhely, Teljesítmény">
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 4 L1.5 7 L4.5 10 M9.5 4 L12.5 7 L9.5 10 M8 2.5 L6 11.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>DevTools</span>
       </button>
@@ -128,6 +128,7 @@
             <button class="seg active" data-pane="terminal">Terminál</button>
             <button class="seg" data-pane="console">Konzol <span class="count" id="consoleCount"></span></button>
             <button class="seg" data-pane="problems">Problémák <span class="count" id="problemCount"></span></button>
+            <button class="seg seg-dev" data-pane="devtools">DevTools</button>
           </div>
           <span class="bottom-hint" id="bottomHint"></span>
           <span class="bottom-actions">
@@ -153,6 +154,7 @@
           </label>
         </div>
         <div class="pane" id="pane-problems" hidden><div id="problemsOut" class="problems"></div></div>
+        <div class="pane" id="pane-devtools" hidden></div>
       </section>
     </main>
     <div class="gutter v" data-gutter="stage"></div>
@@ -202,6 +204,7 @@
 <script src="js/settings.js"></script>
 <script src="js/java.js"></script>
 <script src="js/web.js"></script>
+<script src="js/devtools.js"></script>
 <script src="js/jsplus.js"></script>
 <script src="js/git.js"></script>
 <script src="js/doc.js"></script>

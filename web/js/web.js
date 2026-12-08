@@ -122,10 +122,26 @@ var fmt=function(v){if(typeof v==='string')return v;try{if(v instanceof Element)
 addEventListener('error',function(e){send({t:'console',level:'error',text:(e.message||'Hiba'),src:e.filename||'',line:e.lineno||0});});
 addEventListener('unhandledrejection',function(e){var r=e.reason;send({t:'console',level:'error',text:'Kezeletlen Promise-hiba: '+(r&&r.message||r)});});
 (function(){var na=window.alert,nc=window.confirm,np=window.prompt;var wrap=function(kind,fn){return function(){var a=[].slice.call(arguments),t0=Date.now(),r;try{r=fn.apply(window,a);}finally{send({t:'dialog',kind:kind,text:a.length?String(a[0]):'',def:kind==='prompt'&&a.length>1?String(a[1]):null,result:r===undefined?null:r,ms:Date.now()-t0});}return r;};};try{window.alert=wrap('alert',na);window.confirm=wrap('confirm',nc);window.prompt=wrap('prompt',np);}catch(e){}})();
+(function(){var nid=0,now=function(){return performance.now();},abs=function(u){try{return new URL(u,document.baseURI).href;}catch(e){return String(u);}};
+var hdrs=function(h){var o=[];try{if(h&&h.forEach)h.forEach(function(v,k){o.push([k,v]);});else if(h&&typeof h==='object')Object.keys(h).forEach(function(k){o.push([k,String(h[k])]);});}catch(e){}return o;};
+var cut=function(t){t=t==null?'':String(t);return t.length>200000?t.slice(0,200000)+'\\n…(levágva)':t;};
+var of=window.fetch;if(of){window.fetch=function(input,init){var id=++nid,t0=now(),req=input&&input.url?input:null,url=abs(req?req.url:input),m=((init&&init.method)||(req&&req.method)||'GET').toUpperCase();
+var body=init&&init.body;send({t:'net',ev:'start',nid:'f'+id,kind:'fetch',url:url,method:m,reqHeaders:hdrs((init&&init.headers)||(req&&req.headers)),reqBody:typeof body==='string'?cut(body):body?'['+(body.constructor&&body.constructor.name||'adat')+']':'',t0:t0});
+return of.apply(this,arguments).then(function(r){var meta={t:'net',ev:'end',nid:'f'+id,status:r.status,statusText:r.statusText,mime:r.headers.get('content-type')||'',resHeaders:hdrs(r.headers),rtype:r.type,t1:now()};
+try{r.clone().text().then(function(tx){meta.size=tx.length;meta.body=cut(tx);meta.t2=now();send(meta);},function(){send(meta);});}catch(e){send(meta);}return r;},
+function(err){send({t:'net',ev:'fail',nid:'f'+id,error:String(err&&err.message||err),t1:now()});throw err;});};}
+var X=window.XMLHttpRequest;if(X){var op=X.prototype.open,sd=X.prototype.send,sh=X.prototype.setRequestHeader;
+X.prototype.open=function(m,u){this.__f={nid:'x'+(++nid),method:String(m||'GET').toUpperCase(),url:abs(u),h:[]};return op.apply(this,arguments);};
+X.prototype.setRequestHeader=function(k,v){if(this.__f)this.__f.h.push([k,v]);return sh.apply(this,arguments);};
+X.prototype.send=function(b){var x=this,f=x.__f;if(f){var t0=now();send({t:'net',ev:'start',nid:f.nid,kind:'xhr',url:f.url,method:f.method,reqHeaders:f.h,reqBody:typeof b==='string'?cut(b):b?'[adat]':'',t0:t0});
+x.addEventListener('loadend',function(){var rh=[];try{x.getAllResponseHeaders().trim().split('\\n').forEach(function(l){var i=l.indexOf(':');if(i>0)rh.push([l.slice(0,i).trim(),l.slice(i+1).trim()]);});}catch(e){}
+var tx='';try{tx=(x.responseType===''||x.responseType==='text')?x.responseText:'['+x.responseType+']';}catch(e){}
+if(!x.status)send({t:'net',ev:'fail',nid:f.nid,error:'Hálózati hiba vagy megszakítva',t1:now()});else send({t:'net',ev:'end',nid:f.nid,status:x.status,statusText:x.statusText,mime:x.getResponseHeader('content-type')||'',resHeaders:rh,size:tx.length,body:cut(tx),t1:now(),t2:now()});});}
+return sd.apply(this,arguments);};}})();
 var Y=${Math.round(W.scroll) || 0};addEventListener('load',function(){if(Y)scrollTo(0,Y);send({t:'loaded'});});
 var st;addEventListener('scroll',function(){clearTimeout(st);st=setTimeout(function(){send({t:'scroll',y:scrollY});},80);},{passive:true});
 var on=false,box=null,tag=null,hideT;
-function ensure(){if(box)return;box=document.createElement('div');tag=document.createElement('div');box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid ${accent};outline-offset:2px;border-radius:2px;background:${accent}14;transition:all .08s';tag.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;padding:3px 7px;border-radius:4px;background:${accent};color:#13090C;font:600 11px ui-monospace,Menlo,monospace;white-space:nowrap';document.documentElement.appendChild(box);document.documentElement.appendChild(tag);}
+function ensure(){if(box)return;box=document.createElement('div');tag=document.createElement('div');box.id='__facet_box';tag.id='__facet_tag';box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;outline:2px solid ${accent};outline-offset:2px;border-radius:2px;background:${accent}14;transition:all .08s';tag.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;padding:3px 7px;border-radius:4px;background:${accent};color:#13090C;font:600 11px ui-monospace,Menlo,monospace;white-space:nowrap';document.documentElement.appendChild(box);document.documentElement.appendChild(tag);}
 function desc(el){return el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(typeof el.className==='string'&&el.className.trim()?'.'+el.className.trim().split(/\\s+/).slice(0,2).join('.'):'');}
 function show(el){ensure();var r=el.getBoundingClientRect();box.style.left=r.left+'px';box.style.top=r.top+'px';box.style.width=r.width+'px';box.style.height=r.height+'px';tag.textContent=desc(el)+' · '+el.getAttribute('data-nxl')+'. sor';var ty=r.top-26;tag.style.left=Math.max(2,r.left-2)+'px';tag.style.top=(ty<2?r.bottom+6:ty)+'px';}
 function clear(){if(box){box.remove();tag.remove();box=null;tag=null;}}
@@ -150,7 +166,7 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
     return src;
   }
 
-  const devChip = () => h('button', { class: 'chip pv-dev', title: 'Fejlesztői eszközök (F12): Elemek, Konzol, Hálózat, Források, Tárhely…', onclick: () => F.devtools.toggle() }, 'DevTools');
+  const devChip = () => h('button', { class: 'chip pv-dev', title: 'DevTools (F12): Elemek, Stílusok, Konzol, Hálózat, Tárhely, Teljesítmény', onclick: () => F.devtools.toggle() }, 'DevTools');
 
   // ───────────── konzol (REPL) ─────────────
   function replTarget() {

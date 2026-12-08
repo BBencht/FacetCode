@@ -134,14 +134,22 @@ mindig a fájl típusához igazodnak, és **minden magyarul szól hozzád.**
 
 <br>
 
-## 🧪 DevTools
+## 🧪 DevTools — beépítve
 
-A **DevTools** gomb HTML, CSS és JavaScript fájloknál mindig kéznél van: a felső sávban, az előnézet sávjában, vagy <kbd>F12</kbd>-vel.
+HTML, CSS és JavaScript fájloknál egy kattintás (vagy <kbd>F12</kbd>), és alul megnyílik a FACET saját fejlesztői eszköztára. Nem kell hozzá böngésző, minden rendszeren ugyanígy működik.
 
-- **Az alkalmazás saját fejlesztői eszközei:** Elemek, Konzol, Hálózat, Források, Tárhely. Windowson a Chromium DevToolsa, macOS-en a Safari Webfelügyelője.
-- **Beépített konzol:** az alsó Konzol fülön JavaScriptet futtathatsz közvetlenül az előnézetben. Az objektumok és elemek kibonthatók, a <kbd>↑</kbd> <kbd>↓</kbd> az előzményeket hozza vissza.
-- **Teljes Chrome DevTools:** a ↗ gombbal az oldal Chrome-ban (vagy Edge-ben, Firefoxban, külön ablakban) nyílik meg, élő frissítéssel.
-- **Felugró ablakok:** az `alert()`, `confirm()` és `prompt()` minden rendszeren megjelenik, a válasz a konzolba kerül.
+| Fül | Mit tud |
+|---|---|
+| **Elemek** | Élő DOM-fa, elemkijelölő (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd>), kiemelés dobozmodell-színekkel, attribútumok és szöveg szerkesztése dupla kattintással, szerkesztés HTML-ként, törlés, elrejtés, szelektor másolása, ugrás a kódsorra |
+| **Stílusok** | Az elemre ható összes szabály a fájl nevével. Értékek szerkesztése (<kbd>↑</kbd> <kbd>↓</kbd> léptet), be-/kikapcsolás, új tulajdonság, színválasztó, felülírt értékek áthúzva, öröklött stílusok, `:hover`/`:focus` kényszerítése. A változás **visszaíródik a CSS-fájlba**. |
+| **Számított** | Dobozmodell, az összes kiszámított érték, és hogy melyik szabályból jön |
+| **Elrendezés** | Flexbox- és Grid-adatok, egy kattintásos igazítás, rácsvonalak az oldalon |
+| **Konzol** | JavaScript futtatása az oldalban, kibontható objektumok, `$0`, `$()`, `$$()`, szűrés szintekre |
+| **Hálózat** | `fetch` és XHR kérések fejlécekkel, törzzsel, JSON-előnézettel, vízeséssel és időzítéssel |
+| **Tárhely** | localStorage, sessionStorage, sütik szerkesztése, IndexedDB és Cache böngészése |
+| **Teljesítmény** | Élő FPS-grafikon, DOM-méret, memória, első festés, betöltési idők, hosszú feladatok |
+
+A rendszer saját vizsgálója és a Chrome is elérhető marad: ↗ gomb az előnézetben, élő frissítéssel. Az `alert()`, `confirm()` és `prompt()` minden rendszeren megjelenik.
 
 <br>
 
@@ -330,7 +338,7 @@ Kattints a **További információ**, majd a **Futtatás mindenképp** gombra. E
 | Flow mód (teljes képernyő) | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>M</kbd> | <kbd>Shift</kbd> <kbd>Ctrl</kbd> <kbd>M</kbd> |
 | Vissza · előre a kódban | <kbd>⌃</kbd> <kbd>-</kbd> · <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>-</kbd> | <kbd>Alt</kbd> <kbd>←</kbd> · <kbd>Alt</kbd> <kbd>→</kbd> |
 | Ablak nagyítása | <kbd>⌘</kbd> <kbd>+</kbd> · <kbd>⌘</kbd> <kbd>−</kbd> · <kbd>⌘</kbd> <kbd>0</kbd> | <kbd>Ctrl</kbd> <kbd>+</kbd> · <kbd>Ctrl</kbd> <kbd>−</kbd> · <kbd>Ctrl</kbd> <kbd>0</kbd> |
-| DevTools (webes fájloknál) | <kbd>F12</kbd> | <kbd>F12</kbd> |
+| DevTools · elemkijelölő | <kbd>F12</kbd> · <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | <kbd>F12</kbd> · <kbd>Shift</kbd> <kbd>Ctrl</kbd> <kbd>C</kbd> |
 | Beállítások | <kbd>⌘</kbd> <kbd>,</kbd> | <kbd>Ctrl</kbd> <kbd>,</kbd> |
 
 Mindegyik átírható a **Beállítások → Billentyűparancsok** oldalon.
@@ -402,13 +410,13 @@ Minden push után a GitHub Actions elkészíti a három rendszer telepítőit. E
 ## 📜 Változásnapló
 
 <details open>
-<summary><b>1.3.0</b> · DevTools a webes munkához</summary>
+<summary><b>1.3.0</b> · Beépített DevTools</summary>
 <br>
 
-- **DevTools gomb** a felső sávban HTML, CSS és JS fájloknál, az előnézet sávjában és a JS konzolos módjában is (<kbd>F12</kbd>).
-- **Beépített konzol (REPL):** JavaScript futtatása az előnézetben, kibontható objektumokkal, `$()` / `$$()` segédekkel és előzményekkel.
-- **Élő frissítés külső böngészőben:** a ↗ gomb Chrome-ban, Edge-ben, Firefoxban vagy külön ablakban nyitja meg az oldalt. Mentéskor magától újratölt, CSS-nél csak a stílus cserélődik.
-- **alert / confirm / prompt** ablakok macOS-en is megjelennek. A konzol naplózza a választ.
+- **Saját DevTools a FACET-ben:** Elemek, Stílusok, Számított, Elrendezés, Konzol, Hálózat, Tárhely és Teljesítmény. Minden rendszeren ugyanaz. Megnyitás: <kbd>F12</kbd>, a felső DevTools gomb vagy az előnézet sávja.
+- **Stílusok szerkesztése visszaírással:** amit a Stílusok panelen átírsz, az a CSS-fájlba is bekerül.
+- **Élő frissítés külső böngészőben:** a ↗ gomb Chrome-ban, Edge-ben, Firefoxban vagy külön ablakban nyitja meg az oldalt. Mentéskor magától újratölt.
+- **alert / confirm / prompt** ablakok macOS-en is megjelennek.
 </details>
 
 <details>
