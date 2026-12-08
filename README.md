@@ -134,6 +134,17 @@ mindig a fájl típusához igazodnak, és **minden magyarul szól hozzád.**
 
 <br>
 
+## 🧪 DevTools
+
+A **DevTools** gomb HTML, CSS és JavaScript fájloknál mindig kéznél van: a felső sávban, az előnézet sávjában, vagy <kbd>F12</kbd>-vel.
+
+- **Az alkalmazás saját fejlesztői eszközei:** Elemek, Konzol, Hálózat, Források, Tárhely. Windowson a Chromium DevToolsa, macOS-en a Safari Webfelügyelője.
+- **Beépített konzol:** az alsó Konzol fülön JavaScriptet futtathatsz közvetlenül az előnézetben. Az objektumok és elemek kibonthatók, a <kbd>↑</kbd> <kbd>↓</kbd> az előzményeket hozza vissza.
+- **Teljes Chrome DevTools:** a ↗ gombbal az oldal Chrome-ban (vagy Edge-ben, Firefoxban, külön ablakban) nyílik meg, élő frissítéssel.
+- **Felugró ablakok:** az `alert()`, `confirm()` és `prompt()` minden rendszeren megjelenik, a válasz a konzolba kerül.
+
+<br>
+
 ## 🌿 Git — segédlettel
 
 <img src="docs/screens/git.png" alt="Git-térkép: a négy terület, commit-gráf ágakkal és Git kisokos" width="100%">
@@ -254,8 +265,8 @@ Az egér vissza/előre gombja (és <kbd>Alt</kbd> <kbd>←</kbd>) a kódban lép
 
 | | Rendszer | Fájl |
 |:---:|---|---|
-| 🍎 | **macOS** · Apple Silicon és Intel | `FACET_1.2.2_universal.dmg` |
-| 🪟 | **Windows 10 / 11** | `FACET_1.2.2_x64-setup.exe` vagy `.msi` |
+| 🍎 | **macOS** · Apple Silicon és Intel | `FACET_1.3.0_universal.dmg` |
+| 🪟 | **Windows 10 / 11** | `FACET_1.3.0_x64-setup.exe` vagy `.msi` |
 | 🐧 | **Linux** | `.AppImage`, `.deb` (Ubuntu, Debian) vagy `.rpm` (Fedora) |
 
 ### Három lépés, és kész
@@ -319,6 +330,7 @@ Kattints a **További információ**, majd a **Futtatás mindenképp** gombra. E
 | Flow mód (teljes képernyő) | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>M</kbd> | <kbd>Shift</kbd> <kbd>Ctrl</kbd> <kbd>M</kbd> |
 | Vissza · előre a kódban | <kbd>⌃</kbd> <kbd>-</kbd> · <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>-</kbd> | <kbd>Alt</kbd> <kbd>←</kbd> · <kbd>Alt</kbd> <kbd>→</kbd> |
 | Ablak nagyítása | <kbd>⌘</kbd> <kbd>+</kbd> · <kbd>⌘</kbd> <kbd>−</kbd> · <kbd>⌘</kbd> <kbd>0</kbd> | <kbd>Ctrl</kbd> <kbd>+</kbd> · <kbd>Ctrl</kbd> <kbd>−</kbd> · <kbd>Ctrl</kbd> <kbd>0</kbd> |
+| DevTools (webes fájloknál) | <kbd>F12</kbd> | <kbd>F12</kbd> |
 | Beállítások | <kbd>⌘</kbd> <kbd>,</kbd> | <kbd>Ctrl</kbd> <kbd>,</kbd> |
 
 Mindegyik átírható a **Beállítások → Billentyűparancsok** oldalon.
@@ -382,7 +394,7 @@ FacetCode/
 └── .github/workflows/         build macOS-re, Windowsra, Linuxra
 ```
 
-Minden push után a GitHub Actions elkészíti a három rendszer telepítőit. Egy `v*` címkével (pl. `v1.2.2`) létrehozott kiadáshoz a telepítők automatikusan felkerülnek.
+Minden push után a GitHub Actions elkészíti a három rendszer telepítőit. Egy `v*` címkével (pl. `v1.3.0`) létrehozott kiadáshoz a telepítők automatikusan felkerülnek.
 </details>
 
 <br>
@@ -390,6 +402,16 @@ Minden push után a GitHub Actions elkészíti a három rendszer telepítőit. E
 ## 📜 Változásnapló
 
 <details open>
+<summary><b>1.3.0</b> · DevTools a webes munkához</summary>
+<br>
+
+- **DevTools gomb** a felső sávban HTML, CSS és JS fájloknál, az előnézet sávjában és a JS konzolos módjában is (<kbd>F12</kbd>).
+- **Beépített konzol (REPL):** JavaScript futtatása az előnézetben, kibontható objektumokkal, `$()` / `$$()` segédekkel és előzményekkel.
+- **Élő frissítés külső böngészőben:** a ↗ gomb Chrome-ban, Edge-ben, Firefoxban vagy külön ablakban nyitja meg az oldalt. Mentéskor magától újratölt, CSS-nél csak a stílus cserélődik.
+- **alert / confirm / prompt** ablakok macOS-en is megjelennek. A konzol naplózza a választ.
+</details>
+
+<details>
 <summary><b>1.2.2</b> · Javítás</summary>
 <br>
 
@@ -463,6 +485,6 @@ A FACET [MIT-licenc](LICENSE) alatt érhető el: szabadon használhatod, módos�
 
 <br><br>
 
-<sub>Készült ◆ Magyarországon · <b>FACET 1.2.2</b> · <a href="https://github.com/BBencht">@BBencht</a></sub>
+<sub>Készült ◆ Magyarországon · <b>FACET 1.3.0</b> · <a href="https://github.com/BBencht">@BBencht</a></sub>
 
 </div>

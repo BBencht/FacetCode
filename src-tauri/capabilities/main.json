@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "A FACET felülete (a helyi motorról töltődik be) csak az ablak nagyítását és a teljes képernyőt állíthatja.",
+  "description": "A FACET felülete és előnézet-ablaka (a helyi motorról töltődnek be): ablak nagyítása, teljes képernyő, fejlesztői eszközök.",
   "windows": [
-    "main"
+    "main",
+    "preview"
   ],
   "remote": {
     "urls": [
@@ -13,6 +14,7 @@
   },
   "permissions": [
     "core:webview:allow-set-webview-zoom",
-    "core:window:allow-set-fullscreen"
+    "core:window:allow-set-fullscreen",
+    "core:webview:allow-internal-toggle-devtools"
   ]
 }

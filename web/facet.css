@@ -852,3 +852,26 @@ body.dropping #editorWrap::after { content: "Engedd el a megnyitáshoz"; positio
 .py-tname span { color: var(--muted-2); font-size: 11px; }
 .py-tmsg { margin-top: 4px; font-size: 12px; color: var(--fg-2); line-height: 1.5; }
 .py-tmsg code { font-family: var(--font-code); color: #FFB27F; }
+
+/* ───────────── 1.3: konzol (REPL) és objektumfa ───────────── */
+.c-row.input .t-msg { color: var(--fg-bright); }
+.c-row.input .t-tag { color: var(--accent); }
+.c-row.result .t-tag { color: var(--muted-2); }
+.ov { font: 12.5px/1.55 var(--font-code); color: #C3CDDC; min-width: 0; }
+.ov details { display: block; }
+.ov summary { cursor: pointer; list-style: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov summary::-webkit-details-marker { display: none; }
+.ov summary::before { content: "▸"; display: inline-block; width: 12px; color: var(--muted-2); transition: transform .12s; }
+.ov details[open] > summary::before { transform: rotate(90deg); }
+.ov .ov-kids { padding-left: 16px; border-left: 1px solid #1E2531; margin-left: 4px; }
+.ov .k { color: #B9A6F7; }
+.ov .s { color: #E6C07B; }
+.ov .n { color: #F2928A; }
+.ov .b { color: #7FB4FF; }
+.ov .u { color: var(--muted-2); }
+.ov .f { color: #6FD3C1; font-style: italic; }
+.ov .el { color: #FF8FA3; }
+.dev-btn { display: none; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; cursor: pointer; background: var(--raised); color: var(--fg); border: 1px solid var(--line-2); font-weight: 600; font-size: 12.5px; }
+.dev-btn svg { color: var(--accent); }
+.dev-btn:hover { border-color: var(--accent-line); color: var(--fg-bright); }
+body[data-facet="html"] .dev-btn, body[data-facet="css"] .dev-btn, body[data-facet="js"] .dev-btn { display: inline-flex; }

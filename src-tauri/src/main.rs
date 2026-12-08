@@ -15,8 +15,53 @@ use std::time::Duration;
 
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 
+#[cfg(target_os = "macos")]
+mod mac_dialogs;
+
 struct Engine {
     child: Mutex<Option<Child>>,
+    port: Mutex<Option<u16>>,
+}
+
+/// macOS-en a WKWebView magától nem mutatja az alert/confirm/prompt ablakokat: ezt pótoljuk.
+fn native_dialogs(window: &tauri::WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window.with_webview(|wv| {
+            mac_dialogs::install(wv.inner());
+        });
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window;
+    }
+}
+
+/// Az előnézet külön ablakban, saját fejlesztői eszközökkel (F12 / ⌥⌘I / jobb klikk → Elem vizsgálata).
+#[tauri::command]
+fn open_preview(app: tauri::AppHandle, url: String, title: Option<String>) -> Result<(), String> {
+    let port = app.state::<Engine>().port.lock().ok().and_then(|p| *p).ok_or("A motor még nem fut")?;
+    let prefix = format!("http://127.0.0.1:{port}/ws/");
+    if !url.starts_with(&prefix) {
+        return Err("Csak a megnyitott mappa fájljai nyithatók meg.".into());
+    }
+    let parsed = tauri::Url::parse(&url).map_err(|e| e.to_string())?;
+    let title = format!("{} — FACET előnézet", title.unwrap_or_else(|| "Előnézet".into()));
+    if let Some(w) = app.get_webview_window("preview") {
+        let _ = w.navigate(parsed);
+        let _ = w.set_title(&title);
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let w = WebviewWindowBuilder::new(&app, "preview", WebviewUrl::External(parsed))
+        .title(&title)
+        .inner_size(1180.0, 820.0)
+        .min_inner_size(360.0, 300.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    native_dialogs(&w);
+    Ok(())
 }
 
 /// A Java fő verziója (8, 11, 17, 21…): először a JDK `release` fájljából, ha nincs, `java -version`-nel.
@@ -353,9 +398,10 @@ fn report(handle: &tauri::AppHandle, code: &str, detail: &str) {
 
 fn main() {
     let app = tauri::Builder::default()
-        .manage(Engine { child: Mutex::new(None) })
+        .manage(Engine { child: Mutex::new(None), port: Mutex::new(None) })
+        .invoke_handler(tauri::generate_handler![open_preview])
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("FACET")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(960.0, 600.0)
@@ -363,12 +409,16 @@ fn main() {
                 // A fájlok behúzását a felület kezeli (HTML5): így a fájlfán belüli húzás is működik.
                 .disable_drag_drop_handler()
                 .build()?;
+            native_dialogs(&main);
 
             let handle = app.handle().clone();
             std::thread::spawn(move || match start_engine(&handle) {
                 Ok((child, port)) => {
                     if let Ok(mut slot) = handle.state::<Engine>().child.lock() {
                         *slot = Some(child);
+                    }
+                    if let Ok(mut p) = handle.state::<Engine>().port.lock() {
+                        *p = Some(port);
                     }
                     let url = format!("http://127.0.0.1:{port}/");
                     if let (Some(w), Ok(u)) = (handle.get_webview_window("main"), tauri::Url::parse(&url)) {

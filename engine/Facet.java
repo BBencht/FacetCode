@@ -55,7 +55,7 @@ import java.util.stream.Stream;
 
 public class Facet {
 
-    static final String VERSION = "1.2.2";
+    static final String VERSION = "1.3.0";
     /** A megnyitott mappa (null, ha még nincs). */
     static volatile Path WS;
     /** A FACET saját adatai a megnyitott mappához (Időgép, fordítás, kuka) — nem a projektbe kerülnek. */
@@ -189,6 +189,7 @@ public class Facet {
                     case "/api/tools": detectTools(); json(ex, 200, ping()); return;
                     case "/api/openurl": openUrl(ex, one(q, "u")); return;
                     case "/api/prefs": prefs(ex, method); return;
+                    case "/api/openbrowser": openIn(ex, one(q, "u"), one(q, "b")); return;
                     case "/api/git/identity": gitIdentity(ex, new String(readAll(ex.getRequestBody()), StandardCharsets.UTF_8)); return;
                     case "/api/browse": browse(ex, one(q, "path")); return;
                     case "/api/browse/mkdir": browseMkdir(ex, one(q, "path")); return;
@@ -234,9 +235,19 @@ public class Facet {
                 json(ex, 404, "{\"error\":\"Ismeretlen végpont\"}");
                 return;
             }
+            if (path.equals("/facet-live/events")) { liveEvents(ex); return; }
             if (path.startsWith("/ws/")) {
                 if (WS == null) { send(ex, 404, "text/plain", new byte[0]); return; }
-                serveFile(ex, resolve(decode(path.substring(4))), WS);
+                Path f = resolve(decode(path.substring(4)));
+                String qs = ex.getRequestURI().getRawQuery();
+                String cookie = String.valueOf(ex.getRequestHeaders().getFirst("Cookie"));
+                boolean live = (qs != null && qs.contains("facet-live")) || cookie.contains("facet_live=1");
+                String fn = f.getFileName() == null ? "" : f.getFileName().toString().toLowerCase(Locale.ROOT);
+                if (live && (fn.endsWith(".html") || fn.endsWith(".htm")) && f.startsWith(WS) && Files.isRegularFile(f)) {
+                    serveLiveHtml(ex, f, qs != null && qs.contains("facet-live"));
+                    return;
+                }
+                serveFile(ex, f, WS);
                 return;
             }
             String rel = decode(path.equals("/") ? "index.html" : path.substring(1));
@@ -246,7 +257,8 @@ public class Facet {
         } catch (Throwable t) {
             try { json(ex, 500, "{\"error\":" + q(String.valueOf(t.getMessage())) + "}"); } catch (Exception ignored) { }
         } finally {
-            if (!ex.getRequestURI().getPath().equals("/api/proc/stream")) ex.close();
+            String pp = ex.getRequestURI().getPath();
+            if (!pp.equals("/api/proc/stream") && !pp.equals("/facet-live/events")) ex.close();
         }
     }
 
@@ -435,6 +447,7 @@ public class Facet {
         Path tmp = p.resolveSibling("." + p.getFileName() + ".facet-tmp");
         Files.write(tmp, body);
         Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        liveNotify(rel);
         json(ex, 200, "{\"ok\":true,\"bytes\":" + body.length + "}");
     }
 
@@ -455,6 +468,7 @@ public class Facet {
         if (Files.exists(b)) { json(ex, 409, "{\"error\":\"Már létezik ilyen nevű elem\"}"); return; }
         if (b.getParent() != null) Files.createDirectories(b.getParent());
         Files.move(a, b);
+        liveNotify(to);
         json(ex, 200, "{\"ok\":true}");
     }
 
@@ -1011,6 +1025,91 @@ public class Facet {
     }
 
     /** Külső hivatkozás megnyitása a rendszer böngészőjében (az asztali alkalmazásból). */
+    // ───────────────────────────── élő frissítés külső böngészőben ─────────────────────────────
+
+    /** A böngészőben vagy külön ablakban nyitott előnézetek: mentéskor üzenünk nekik. */
+    static final List<BlockingQueue<String>> LIVE = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static void liveNotify(String rel) {
+        if (rel == null || LIVE.isEmpty()) return;
+        String msg = "{\"path\":" + q(rel.replace('\\', '/')) + "}";
+        for (BlockingQueue<String> qq : LIVE) qq.offer(msg);
+    }
+
+    static void liveEvents(HttpExchange ex) throws IOException {
+        ex.getResponseHeaders().set("Content-Type", "text/event-stream; charset=utf-8");
+        ex.getResponseHeaders().set("Cache-Control", "no-cache");
+        ex.sendResponseHeaders(200, 0);
+        BlockingQueue<String> qq = new LinkedBlockingQueue<>();
+        LIVE.add(qq);
+        OutputStream os = ex.getResponseBody();
+        try {
+            os.write(": facet\n\n".getBytes(StandardCharsets.UTF_8));
+            os.flush();
+            while (true) {
+                String ev = qq.poll(15, TimeUnit.SECONDS);
+                os.write((ev == null ? ": ping\n\n" : "data: " + ev + "\n\n").getBytes(StandardCharsets.UTF_8));
+                os.flush();
+            }
+        } catch (IOException | InterruptedException ignored) {
+            // a lap bezárult
+        } finally {
+            LIVE.remove(qq);
+            ex.close();
+        }
+    }
+
+    /** HTML a munkamappából, az élő frissítés kis szkriptjével (a fájl maga nem változik). */
+    static void serveLiveHtml(HttpExchange ex, Path f, boolean setCookie) throws IOException {
+        String html = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
+        String tag = "<script src=\"/facet-live.js\" data-facet-live></script>";
+        int close = html.toLowerCase(Locale.ROOT).indexOf("</head>");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)<head[^>]*>").matcher(html);
+        if (close >= 0) html = html.substring(0, close) + tag + html.substring(close);
+        else if (m.find()) html = html.substring(0, m.end()) + tag + html.substring(m.end());
+        else html = tag + html;
+        if (setCookie) ex.getResponseHeaders().add("Set-Cookie", "facet_live=1; Path=/ws/; SameSite=Lax");
+        send(ex, 200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Megnyitás egy adott böngészőben (Chrome, Edge, Firefox, Safari), ha nincs: az alapértelmezettben. */
+    static void openIn(HttpExchange ex, String url, String browser) throws IOException {
+        if (url == null || !url.matches("(?i)https?://\\S+")) { json(ex, 400, "{\"error\":\"Érvénytelen cím\"}"); return; }
+        String b = browser == null ? "default" : browser.toLowerCase(Locale.ROOT);
+        boolean ok = false;
+        String used = "default";
+        if (!b.equals("default")) {
+            List<List<String>> tries = new ArrayList<>();
+            if (MAC) {
+                String app = b.equals("chrome") ? "Google Chrome" : b.equals("edge") ? "Microsoft Edge" : b.equals("firefox") ? "Firefox" : b.equals("safari") ? "Safari" : b.equals("brave") ? "Brave Browser" : null;
+                if (app != null) tries.add(List.of("open", "-a", app, url));
+            } else if (WIN) {
+                String exe = b.equals("chrome") ? "chrome" : b.equals("edge") ? "msedge" : b.equals("firefox") ? "firefox" : b.equals("brave") ? "brave" : null;
+                if (exe != null) {
+                    for (String base : new String[]{System.getenv("ProgramFiles"), System.getenv("ProgramFiles(x86)"), System.getenv("LOCALAPPDATA")}) {
+                        if (base == null) continue;
+                        String rel = b.equals("chrome") ? "Google\\Chrome\\Application\\chrome.exe" : b.equals("edge") ? "Microsoft\\Edge\\Application\\msedge.exe" : b.equals("firefox") ? "Mozilla Firefox\\firefox.exe" : "BraveSoftware\\Brave-Browser\\Application\\brave.exe";
+                        Path p = Paths.get(base, rel);
+                        if (Files.isRegularFile(p)) tries.add(List.of(p.toString(), url));
+                    }
+                    tries.add(List.of("cmd.exe", "/c", "start", "\"\"", exe, url));
+                }
+            } else {
+                String[] names = b.equals("chrome") ? new String[]{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser"} : b.equals("edge") ? new String[]{"microsoft-edge", "microsoft-edge-stable"} : b.equals("firefox") ? new String[]{"firefox"} : b.equals("brave") ? new String[]{"brave-browser", "brave"} : new String[0];
+                for (String n : names) { String w = which(n); if (w != null) { tries.add(List.of(w, url)); break; } }
+            }
+            for (List<String> t : tries) {
+                try {
+                    Process pr = proc(t, null).start();
+                    if (pr.waitFor(4, TimeUnit.SECONDS) && pr.exitValue() != 0) continue;
+                    ok = true; used = b; break;
+                } catch (Exception ignored) { }
+            }
+        }
+        if (!ok) openBrowser(url);
+        json(ex, 200, "{\"ok\":true,\"browser\":" + q(used) + ",\"fallback\":" + (!ok && !b.equals("default")) + "}");
+    }
+
     static void openUrl(HttpExchange ex, String url) throws IOException {
         if (url == null || !url.matches("(?i)(https?://|mailto:)\\S+")) { json(ex, 400, "{\"error\":\"Érvénytelen cím\"}"); return; }
         openBrowser(url);

@@ -121,6 +121,7 @@ var fmt=function(v){if(typeof v==='string')return v;try{if(v instanceof Element)
 ['log','info','warn','error','debug','table'].forEach(function(k){var o=console[k];console[k]=function(){var a=[].slice.call(arguments);send({t:'console',level:k==='debug'||k==='table'?'log':k,text:a.map(fmt).join(' ')});if(o)o.apply(console,a);};});
 addEventListener('error',function(e){send({t:'console',level:'error',text:(e.message||'Hiba'),src:e.filename||'',line:e.lineno||0});});
 addEventListener('unhandledrejection',function(e){var r=e.reason;send({t:'console',level:'error',text:'Kezeletlen Promise-hiba: '+(r&&r.message||r)});});
+(function(){var na=window.alert,nc=window.confirm,np=window.prompt;var wrap=function(kind,fn){return function(){var a=[].slice.call(arguments),t0=Date.now(),r;try{r=fn.apply(window,a);}finally{send({t:'dialog',kind:kind,text:a.length?String(a[0]):'',def:kind==='prompt'&&a.length>1?String(a[1]):null,result:r===undefined?null:r,ms:Date.now()-t0});}return r;};};try{window.alert=wrap('alert',na);window.confirm=wrap('confirm',nc);window.prompt=wrap('prompt',np);}catch(e){}})();
 var Y=${Math.round(W.scroll) || 0};addEventListener('load',function(){if(Y)scrollTo(0,Y);send({t:'loaded'});});
 var st;addEventListener('scroll',function(){clearTimeout(st);st=setTimeout(function(){send({t:'scroll',y:scrollY});},80);},{passive:true});
 var on=false,box=null,tag=null,hideT;
@@ -149,6 +150,154 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
     return src;
   }
 
+  const devChip = () => h('button', { class: 'chip pv-dev', title: 'Fejlesztői eszközök (F12): Elemek, Konzol, Hálózat, Források, Tárhely…', onclick: () => F.devtools.toggle() }, 'DevTools');
+
+  // ───────────── konzol (REPL) ─────────────
+  function replTarget() {
+    const fr = (W.frames || []).find((f) => f.isConnected) || (W.runner && W.runner.isConnected ? W.runner : null);
+    try { return fr && fr.contentWindow && fr.contentWindow.eval ? fr.contentWindow : null; } catch (e) { return null; }
+  }
+  const isEl = (v) => { try { return v && typeof v === 'object' && v.nodeType === 1 && typeof v.tagName === 'string'; } catch (e) { return false; } };
+  const elName = (v) => '<' + v.tagName.toLowerCase() + (v.id ? '#' + v.id : '') + (typeof v.className === 'string' && v.className.trim() ? '.' + v.className.trim().split(/\s+/).join('.') : '') + '>';
+  function prim(v) {
+    if (v === null) return h('span', { class: 'u', text: 'null' });
+    if (v === undefined) return h('span', { class: 'u', text: 'undefined' });
+    const t = typeof v;
+    if (t === 'string') return h('span', { class: 's', text: JSON.stringify(v) });
+    if (t === 'number' || t === 'bigint') return h('span', { class: 'n', text: String(v) + (t === 'bigint' ? 'n' : '') });
+    if (t === 'boolean') return h('span', { class: 'b', text: String(v) });
+    if (t === 'symbol') return h('span', { class: 's', text: String(v) });
+    if (t === 'function') return h('span', { class: 'f', text: 'ƒ ' + (v.name || 'névtelen') + '()' });
+    return null;
+  }
+  function preview(v) {
+    try {
+      if (isEl(v)) return elName(v);
+      if (Array.isArray(v)) return `Array(${v.length}) [${v.slice(0, 5).map(short).join(', ')}${v.length > 5 ? ', …' : ''}]`;
+      const ctor = v.constructor && v.constructor.name;
+      const ks = Object.keys(v);
+      if (ctor === 'NodeList' || ctor === 'HTMLCollection') return `${ctor}(${v.length})`;
+      if (typeof v.message === 'string' && typeof v.stack === 'string') return (v.name || 'Error') + ': ' + v.message;
+      return (ctor && ctor !== 'Object' ? ctor + ' ' : '') + '{' + ks.slice(0, 4).map((k) => k + ': ' + short(v[k])).join(', ') + (ks.length > 4 ? ', …' : '') + '}';
+    } catch (e) { return String(v); }
+  }
+  function short(v) {
+    if (typeof v === 'string') return JSON.stringify(v.length > 30 ? v.slice(0, 30) + '…' : v);
+    if (typeof v === 'function') return 'ƒ';
+    if (v && typeof v === 'object') return isEl(v) ? elName(v) : Array.isArray(v) ? `Array(${v.length})` : '{…}';
+    return String(v);
+  }
+  function ovNode(v, depth) {
+    const p = prim(v);
+    if (p) return p;
+    const d = h('details');
+    const sum = h('summary', { class: isEl(v) ? 'el' : '' , text: preview(v) });
+    d.append(sum);
+    d.addEventListener('mouseenter', () => { if (isEl(v)) hl(v); });
+    d.addEventListener('mouseleave', () => hl(null));
+    let filled = false;
+    d.addEventListener('toggle', () => {
+      if (!d.open || filled) return;
+      filled = true;
+      const kids = h('div', { class: 'ov-kids' });
+      let keys = [];
+      try {
+        if (isEl(v)) {
+          keys = ['tagName', 'id', 'className', 'textContent', 'children', 'attributes', 'style', 'parentElement', 'dataset', 'offsetWidth', 'offsetHeight'];
+        } else {
+          keys = Object.getOwnPropertyNames(v);
+          if (v.length !== undefined && !keys.includes('length')) keys.push('length');
+        }
+      } catch (e) { keys = []; }
+      keys.slice(0, 200).forEach((k) => {
+        let val;
+        try { val = v[k]; } catch (e) { val = '‹nem olvasható›'; }
+        if (k === 'textContent' && typeof val === 'string' && val.length > 120) val = val.slice(0, 120) + '…';
+        kids.append(h('div', {}, h('span', { class: 'k', text: k }), ': ', depth > 6 ? h('span', { text: short(val) }) : ovNode(val, depth + 1)));
+      });
+      if (keys.length > 200) kids.append(h('div', { class: 'u', text: `… és még ${keys.length - 200}` }));
+      try {
+        const proto = Object.getPrototypeOf(v);
+        if (proto && proto !== Object.prototype && !isEl(v) && proto.constructor) kids.append(h('div', { class: 'u', text: '[[Prototype]]: ' + proto.constructor.name }));
+      } catch (e) { /* üres */ }
+      d.append(kids);
+    });
+    return d;
+  }
+  function hl(el) {
+    const w = replTarget();
+    if (!w) return;
+    const doc = w.document;
+    let box = doc.getElementById('__facet_hl');
+    if (!el) { if (box) box.remove(); return; }
+    if (!box) { box = doc.createElement('div'); box.id = '__facet_hl'; box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;background:rgba(111,168,255,.25);outline:1px solid #6FA8FF;transition:all .08s'; doc.documentElement.appendChild(box); }
+    const r = el.getBoundingClientRect();
+    Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  }
+  function replRow(kind, node) {
+    const out = $('#consoleOut');
+    const row = h('div', { class: 'c-row ' + kind }, h('span', { class: 't-tag', text: kind === 'input' ? '›' : kind === 'error' ? 'hiba' : '‹' }), h('span', { class: 't-msg ov' }, node));
+    out.append(row);
+    out.scrollTop = out.scrollHeight;
+  }
+  const replHist = F.store.get('replHist', []);
+  let histI = -1;
+  async function replRun(code) {
+    replHist.push(code);
+    while (replHist.length > 100) replHist.shift();
+    F.store.set('replHist', replHist);
+    histI = -1;
+    replRow('input', h('span', { text: code }));
+    let w = replTarget();
+    if (!w) {
+      const a = F.active();
+      if (a && ['html', 'css', 'js'].includes(a.facet)) {
+        if (a.facet === 'js' && !(await htmlFor(a.path))) await runJs(a, true);
+        else { showPreview(); await new Promise((r) => setTimeout(r, 450)); }
+        w = replTarget();
+      }
+    }
+    if (!w) { replRow('error', h('span', { text: 'Nincs futó oldal. Nyiss meg egy HTML, CSS vagy JS fájlt, és indítsd el az előnézetet.' })); return; }
+    try {
+      if (!w.$) w.$ = (s) => w.document.querySelector(s);
+      if (!w.$$) w.$$ = (s) => Array.from(w.document.querySelectorAll(s));
+      let r;
+      try { r = w.eval('(' + code + '\n)'); } catch (e) { if (e instanceof w.SyntaxError) r = w.eval(code); else throw e; }
+      if (r && typeof r.then === 'function') { replRow('result', h('span', { class: 'u', text: 'Promise {‹függőben›}' })); r = await r; }
+      replRow('result', ovNode(r, 0));
+    } catch (e) {
+      replRow('error', h('span', { class: 'n', text: (e && e.name ? e.name + ': ' + e.message : String(e)) }));
+    }
+  }
+  function wireRepl() {
+    const inp = $('#consoleIn');
+    if (!inp || inp.dataset.wired) return;
+    inp.dataset.wired = '1';
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const code = inp.value.trim();
+        if (!code) return;
+        inp.value = '';
+        replRun(code);
+      } else if (e.key === 'ArrowUp' && replHist.length) {
+        e.preventDefault();
+        histI = histI < 0 ? replHist.length - 1 : Math.max(0, histI - 1);
+        inp.value = replHist[histI];
+      } else if (e.key === 'ArrowDown' && histI >= 0) {
+        e.preventDefault();
+        histI++;
+        if (histI >= replHist.length) { histI = -1; inp.value = ''; } else inp.value = replHist[histI];
+      } else if (e.key === 'l' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        F.console.clear();
+      }
+    });
+  }
+  wireRepl();
+  W.repl = replRun;
+  { const b = $('#devBtn'); if (b) b.onclick = () => F.devtools.toggle(); }
+
   // ───────────── előnézet panel ─────────────
   let renderSeq = 0;
   function previewPanel(body) {
@@ -160,19 +309,54 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
       bar.append(h('span', { class: 'sp' }));
       bar.append(h('button', { class: 'chip' + (W.inspect ? ' on' : ''), id: 'pvInspect', title: 'Kattints egy elemre az oldalon, és a kódban odaugrik', onclick: () => setInspect(!W.inspect) }, h('span', { html: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 L10 5 L6 6 L5 10 Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>' }), 'Kijelölés'));
       bar.append(h('button', { class: 'chip', title: 'Előnézet frissítése', onclick: () => W.render(true) }, '↻'));
-      if (F.fs.mode === 'local') bar.append(h('button', { class: 'chip', title: 'Megnyitás új böngészőlapon', onclick: openInTab }, '↗'));
+      bar.append(devChip());
+      if (F.fs.mode === 'local') bar.append(h('button', { class: 'chip', title: 'Megnyitás külön ablakban vagy böngészőben, élő frissítéssel', onclick: (e) => openMenu(e) }, '↗'));
       body.append(bar, h('div', { class: 'pv-stage', id: 'pvStage' }), h('div', { class: 'pv-meta', id: 'pvMeta' }));
     }
     W.render();
   }
 
-  async function openInTab() {
+  /** Az előnézet címe a motoron, élő frissítéssel (mentéskor magától frissül). */
+  async function liveUrl() {
     const a = F.active();
     const p = await htmlFor(a && a.path);
-    if (!p) return F.toast('Nincs HTML fájl ehhez az előnézethez.');
+    if (!p) { F.toast('Nincs HTML fájl ehhez az előnézethez.'); return null; }
     await F.saveAll();
-    F.openUrl(location.origin + F.fs.url(p));
+    return { path: p, url: location.origin + F.fs.url(p) + '?facet-live' };
   }
+  const BROWSERS = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', safari: 'Safari', brave: 'Brave', default: 'alapértelmezett böngésző' };
+  async function openInBrowser(b) {
+    const t = await liveUrl();
+    if (!t) return;
+    b = b || F.settings.extBrowser || 'chrome';
+    try {
+      const r = await F.apiJson('GET', 'openbrowser', { u: t.url, b });
+      if (r.fallback) F.toast(`A(z) ${esc(BROWSERS[b] || b)} nem található, az alapértelmezett böngészőben nyitottam meg.`, 'warn');
+      else F.toast(`Megnyitva: <b>${esc(BROWSERS[r.browser] || 'böngésző')}</b> · mentéskor magától frissül. Fejlesztői eszközök: <b>${F.isMac ? '⌥⌘I' : 'F12'}</b>`, 'ok');
+    } catch (e) { F.openUrl(t.url); }
+  }
+  const openInTab = () => openInBrowser();
+  async function openWindow() {
+    const t = await liveUrl();
+    if (!t) return;
+    const tauri = window.__TAURI_INTERNALS__;
+    if (!tauri) return openInBrowser();
+    try {
+      await tauri.invoke('open_preview', { url: t.url, title: t.path.split('/').pop() });
+      F.toast(`Külön ablakban: mentéskor magától frissül. Fejlesztői eszközök: <b>F12</b>${F.isMac ? ' vagy <b>⌥⌘I</b>' : ''}`, 'ok');
+    } catch (e) { F.toast('Nem sikerült megnyitni: ' + esc(String(e && e.message || e)), 'err'); }
+  }
+  function openMenu(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const app = !!window.__TAURI_INTERNALS__;
+    const items = [];
+    if (app) items.push({ label: 'Külön ablakban (saját DevTools-szal)', run: openWindow }, '-');
+    ['chrome', 'edge', 'firefox'].concat(F.isMac ? ['safari'] : []).forEach((b) => items.push({ label: `Megnyitás: ${BROWSERS[b]}`, run: () => openInBrowser(b) }));
+    items.push({ label: 'Alapértelmezett böngészőben', run: () => openInBrowser('default') });
+    F.menu(r.left, r.bottom + 6, items);
+  }
+  W.openWindow = openWindow;
+  W.openInBrowser = openInBrowser;
 
   function setMode(m) {
     W.mode = m;
@@ -281,6 +465,14 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
         const cnt = $('#consoleCount');
         cnt.classList.add('err');
       }
+    } else if (d.t === 'dialog') {
+      if (d.id && +d.id > 0) return;
+      const q = (v) => (v == null ? 'null' : typeof v === 'string' ? '"' + v + '"' : String(v));
+      const res = d.kind === 'alert' ? '' : ' → ' + (d.kind === 'confirm' ? (d.result ? 'OK (true)' : 'Mégse (false)') : q(d.result));
+      F.console.log('info', `${d.kind}("${d.text}")${res}`, null);
+      if (d.ms < 15) { // ember ilyen gyorsan nem válaszol: az ablak meg sem jelent
+        F.console.log('warn', `A(z) ${d.kind}() ablak nem jelent meg ebben a nézetben — nyisd meg az oldalt külön ablakban vagy böngészőben (↗).`, null);
+      }
     } else if (d.t === 'scroll') {
       if (!d.id) W.scroll = d.y;
     } else if (d.t === 'pick') {
@@ -323,19 +515,21 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
   function jsRunner(a) {
     const box = h('div', { class: 'pv-empty', style: { maxWidth: '320px' } });
     box.innerHTML = `Ehhez a JavaScript fájlhoz nincs HTML oldal, ezért <b style="color:var(--fg-bright)">konzolos módban</b> fut: a kimenet az alsó Konzol fülön jelenik meg.<br><br>`;
-    box.append(h('button', { class: 'btn accent', onclick: () => runJs(a) }, '▶ Futtatás most'));
+    box.append(h('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center' } }, h('button', { class: 'btn accent', onclick: () => runJs(a) }, '▶ Futtatás most'), h('button', { class: 'btn', title: 'Fejlesztői eszközök (F12)', onclick: () => F.devtools.toggle() }, 'DevTools')));
     return box;
   }
-  async function runJs(a) {
+  async function runJs(a, keep) {
     F.bottom.show('console');
-    F.console.clear();
+    if (!keep) F.console.clear();
     F.console.note('futtatás: ' + a.path);
     if (W.runner) W.runner.remove();
     const code = a.model.getValue().replace(/<\/script/gi, '<\\/script');
     const fr = h('iframe', { sandbox: 'allow-scripts allow-same-origin allow-modals', style: { display: 'none' } });
     W.runner = fr;
     document.body.append(fr);
+    const ready = new Promise((r) => fr.addEventListener('load', r, { once: true }));
     fr.srcdoc = '<!doctype html><html><head>' + bridge(0, F.facets.js.accent) + `</head><body><script>${code}\n//# sourceURL=${location.origin}/facet-src/${a.path}<\/script></body></html>`;
+    await ready;
   }
 
   // ───────────── HTML: elempaletta, szerkezet, ellenőrzés ─────────────
@@ -810,7 +1004,9 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
     WC(fk, 'Asztali nézet', 'desktop monitor', () => { showPreview(); setMode('desktop'); }, '▬');
     WC(fk, '3 nézet egyszerre', 'multi responsive reszponziv', () => { showPreview(); setMode('multi'); }, '☰');
     WC(fk, 'Kijelölés az előnézetben', 'inspect kijeloles vizsgalat', () => { showPreview(); setTimeout(() => setInspect(!W.inspect), 60); }, '↖');
-    WC(fk, 'Megnyitás új böngészőlapon', 'open browser tab bongeszo', () => openInTab(), '↗');
+    WC(fk, 'Megnyitás böngészőben (élő frissítéssel)', 'open browser tab bongeszo chrome', () => openInBrowser(), '↗');
+    WC(fk, 'Megnyitás Chrome-ban (Chrome DevTools)', 'chrome devtools open bongeszo', () => openInBrowser('chrome'), '↗');
+    WC(fk, 'Előnézet külön ablakban (DevTools)', 'window ablak kulon devtools inspector', () => openWindow(), '⧉');
   });
   WC('html', 'Becsomagolás címkébe', 'wrap tag csomagolas', wrapTag, '<>');
   WC('html', 'Oldal ellenőrzése', 'check a11y akadalymentes seo', () => F.showStage('check'), '✓');
@@ -819,4 +1015,12 @@ addEventListener('click',function(e){if(!on)return;e.preventDefault();e.stopProp
   WC('css', 'Árnyéktervező', 'shadow arnyek box-shadow', () => F.showStage('visual'), '◫');
   WC('css', 'CSS változók', 'variables valtozo', () => F.showStage('vars'), '--');
   WC('js', 'Futtatás konzolban', 'run console node', () => { const a = F.active(); if (a) runJs(a); }, '▶');
+  WC(null, 'Fejlesztői eszközök (DevTools)', 'devtools inspector konzol elemek halozat f12 vizsgalat', () => F.devtools.toggle(), '⚙');
+
+  if (F.settingsPage) {
+    F.DEFAULTS.extBrowser = 'chrome';
+    if (F.settings.extBrowser == null) F.settings.extBrowser = 'chrome';
+    F.settingsPage.addCategory({ id: 'web', label: 'Web', icon: '◇' }, 'keys');
+    F.settingsPage.add({ cat: 'web', id: 'extBrowser', type: 'select', label: 'Böngésző az előnézethez', desc: 'A ↗ gomb ebben nyitja meg az oldalt, élő frissítéssel: mentéskor magától újratölt (CSS-nél csak a stílus cserélődik). Chrome-ban a teljes Chrome DevTools elérhető.', options: Object.entries(BROWSERS).filter(([k]) => F.isMac || k !== 'safari').map(([v, t]) => ({ v, t: v === 'default' ? 'Rendszer alapértelmezett' : t })) });
+  }
 })();

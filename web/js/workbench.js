@@ -70,6 +70,9 @@
     { id: 'settings', group: 'Általános', label: 'Beállítások', def: ['Mod+,'], run: () => F.settingsPage.open() },
     { id: 'run', group: 'Általános', label: 'Futtatás / előnézet', def: ['Mod+Enter'], run: () => F.run() },
     { id: 'flow', group: 'Általános', label: 'Flow mód', def: ['Shift+Mod+M'], run: () => F.toggleFlow() },
+    { id: 'devtools', group: 'Általános', label: 'Fejlesztői eszközök (DevTools)', def: ['F12'], run: () => F.devtools.toggle(), app: true },
+    { id: 'previewWindow', group: 'Általános', label: 'Előnézet külön ablakban', def: [], run: () => F.web && F.web.openWindow && F.web.openWindow(), app: true },
+    { id: 'openChrome', group: 'Általános', label: 'Előnézet megnyitása böngészőben', def: [], run: () => F.web && F.web.openInBrowser && F.web.openInBrowser() },
     // Fájlok
     { id: 'save', group: 'Fájlok', label: 'Mentés', def: ['Mod+S'], run: () => S.active && F.save(S.active, { manual: true }) },
     { id: 'saveAll', group: 'Fájlok', label: 'Összes mentése', def: ['Alt+Mod+S'], run: () => F.saveAll() },
@@ -162,7 +165,7 @@
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     if (a) {
       if (overlayOpen && !a.overlay) return false;
-      if (a.app && !zoom.native) return false; // böngészőben a böngésző saját nagyítása dolgozik
+      if (a.app && !zoom.native) return false; // böngészőben a böngésző saját nagyítása / DevToolsa dolgozik
       if (a.monaco) {
         if (!inCode()) return false;
         // Átírt kombináció: mi futtatjuk. Az alapértelmezést a szerkesztő maga kezeli.
@@ -217,6 +220,26 @@
   // ═════════════════════════════ ablak-nagyítás ═════════════════════════════
   const LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
   const tauri = window.__TAURI_INTERNALS__;
+  // A webnézet saját fejlesztői eszközei (Windowson a Chromium DevToolsa, macOS-en a Safari Webfelügyelője).
+  F.devtools = {
+    available: !!(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke),
+    async toggle() {
+      if (!F.devtools.available) {
+        F.bottom.show('console');
+        setTimeout(() => { const i = document.getElementById('consoleIn'); if (i) i.focus(); }, 30);
+        F.toast('A beépített konzol megnyílt lent. A böngésző teljes DevToolsa: <b>' + (isMac ? '⌥⌘I' : 'F12') + '</b>.');
+        return;
+      }
+      try {
+        await window.__TAURI_INTERNALS__.invoke('plugin:webview|internal_toggle_devtools');
+        if (!F.store.get('devtoolsHint', false)) {
+          F.store.set('devtoolsHint', true);
+          F.toast(isMac ? 'Az előnézet tartalmához a Konzol tetején válaszd ki a keretet (iframe), vagy az Elemek fülön nyisd le az előnézet iframe-jét. Tipp: a ↗ gombbal külön ablakban is megnyithatod, ott csak az oldal látszik.' : 'Az előnézet tartalmához a Konzol tetején válaszd ki a keretet (iframe). Tipp: a ↗ gombbal külön ablakban vagy Chrome-ban is megnyithatod, ott csak az oldal látszik.');
+        }
+      } catch (e) { F.toast('A fejlesztői eszközök nem nyithatók meg: ' + esc(String(e && e.message || e)), 'err'); }
+    }
+  };
+
   const zoom = F.zoom = {
     /** Az asztali alkalmazásban a webnézet saját nagyítása; böngészőben a böngészőé. */
     native: !!(tauri && tauri.invoke),
